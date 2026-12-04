@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:8000/explain";
+const API_URL = "https://unplug-backend.vercel.app/explain";
 
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("inpForm");
