@@ -241,7 +241,7 @@ document.addEventListener("DOMContentLoaded", () => {
             </ul>
 
             ${
-              data.recommendation_message
+              data.recommendation_message && data.recommendation_source !== "fallback"
                 ? `
                   <p class="recommendation-message">
                     ${escapeHTML(data.recommendation_message)}
