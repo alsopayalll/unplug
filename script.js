@@ -1,4 +1,4 @@
-const API_URL = "https://unplug-backend.vercel.app/explain";
+const API_URL = "https://unplug-backend.vercel.app/recommend";
 
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("inpForm");
@@ -140,7 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // --------------------------------
-  // DISPLAY SHAP RESULTS
+  // DISPLAY RESULTS
   // --------------------------------
 
   function displayResults(data) {
@@ -163,6 +163,10 @@ document.addEventListener("DOMContentLoaded", () => {
       0.000001,
     );
 
+    // --------------------------------
+    // SHAP FEATURE HTML
+    // --------------------------------
+
     const featureHTML = features
       .map((feature) => {
         const contribution = Number(feature.contribution);
@@ -180,33 +184,82 @@ document.addEventListener("DOMContentLoaded", () => {
         const sign = isPositive ? "+" : "";
 
         return `
-                <div class="feature-row">
+          <div class="feature-row">
 
-                    <div class="feature-info">
+            <div class="feature-info">
 
-                        <span class="feature-name">
-                            ${escapeHTML(formatFeatureName(feature.feature))}
-                        </span>
+              <span class="feature-name">
+                ${escapeHTML(formatFeatureName(feature.feature))}
+              </span>
 
-                        <span class="feature-value ${contributionClass}">
-                            ${sign}${formatNumber(contribution)}
-                        </span>
+              <span class="feature-value ${contributionClass}">
+                ${sign}${formatNumber(contribution)}
+              </span>
 
-                    </div>
+            </div>
 
-                    <div class="feature-bar-track">
+            <div class="feature-bar-track">
 
-                        <div
-                            class="feature-bar-fill ${contributionClass}"
-                            style="width: ${barWidth}%">
-                        </div>
+              <div
+                class="feature-bar-fill ${contributionClass}"
+                style="width: ${barWidth}%">
+              </div>
 
-                    </div>
+            </div>
 
-                </div>
-            `;
+          </div>
+        `;
       })
       .join("");
+
+    // --------------------------------
+    // PERSONALIZED RECOMMENDATIONS
+    // --------------------------------
+
+    const recommendations = Array.isArray(data.recommendations)
+      ? data.recommendations
+      : [];
+
+    const recommendationHTML = recommendations.length
+      ? `
+          <div class="recommendation-section">
+
+            <h3 class="recommendation-heading">
+              Your Personalized Recommendations
+            </h3>
+
+            <ul class="recommendation-list">
+
+              ${recommendations
+                .map(
+                  (item) => `
+                    <li>${escapeHTML(item)}</li>
+                  `,
+                )
+                .join("")}
+
+            </ul>
+
+            ${
+              data.recommendation_message
+                ? `
+                  <p class="recommendation-message">
+                    ${escapeHTML(data.recommendation_message)}
+                  </p>
+                `
+                : ""
+            }
+
+          </div>
+        `
+      : `
+          <div class="recommendation-section">
+            <h3 class="recommendation-heading">
+              Your Personalized Recommendations
+            </h3>
+            <p>No recommendations are available at the moment.</p>
+          </div>
+        `;
 
     // --------------------------------
     // RESULT HTML
@@ -214,126 +267,129 @@ document.addEventListener("DOMContentLoaded", () => {
 
     resultDiv.innerHTML = `
 
-            <div class="result-heading">
+      <div class="result-heading">
 
-                <h2>Your <span>Unplug</span> Analysis</h2>
+        <h2>Your <span>Unplug</span> Analysis</h2>
 
-                <p>
-                    Here's what our machine learning model found
-                    from your responses.
-                </p>
+        <p>
+          Here's what our machine learning model found
+          from your responses.
+        </p>
 
-            </div>
-
-
-            <div class="result-score">
-
-                <div class="score-label">
-                    Predicted Mental Health Score
-                </div>
-
-                <div class="score-number">
-                    ${formatNumber(predictedScore)}
-                </div>
-
-                <div class="score-label">
-                    Model prediction
-                </div>
-
-            </div>
+      </div>
 
 
-            <div class="result-summary">
+      <div class="result-score">
 
-                <div class="summary-card">
+        <div class="score-label">
+          Predicted Mental Health Score
+        </div>
 
-                    <div class="summary-label">
-                        Baseline Score
-                    </div>
+        <div class="score-number">
+          ${formatNumber(predictedScore)}
+        </div>
 
-                    <div class="summary-value">
-                        ${formatNumber(baseline)}
-                    </div>
+        <div class="score-label">
+          Model prediction
+        </div>
 
-                </div>
-
-
-                <div class="summary-card">
-
-                    <div class="summary-label">
-                        Difference from Baseline
-                    </div>
-
-                    <div class="summary-value">
-                        ${difference >= 0 ? "+" : ""}${formatNumber(difference)}
-                    </div>
-
-                </div>
-
-            </div>
+      </div>
 
 
-            <div class="feature-section">
+      <div class="result-summary">
 
-                <h3>What influenced your prediction?</h3>
+        <div class="summary-card">
 
-                <p class="feature-description">
-                    These are the top ${features.length} features
-                    that contributed to your individual prediction.
-                </p>
+          <div class="summary-label">
+            Baseline Score
+          </div>
 
+          <div class="summary-value">
+            ${formatNumber(baseline)}
+          </div>
 
-                <div class="feature-list">
-
-                    ${featureHTML}
-
-                </div>
+        </div>
 
 
-                <div class="result-legend">
+        <div class="summary-card">
 
-                    <div class="legend-item">
+          <div class="summary-label">
+            Difference from Baseline
+          </div>
 
-                        <span class="legend-dot positive"></span>
+          <div class="summary-value">
+            ${difference >= 0 ? "+" : ""}${formatNumber(difference)}
+          </div>
 
-                        Pushes prediction higher
+        </div>
 
-                    </div>
-
-
-                    <div class="legend-item">
-
-                        <span class="legend-dot negative"></span>
-
-                        Pushes prediction lower
-
-                    </div>
-
-                </div>
-
-            </div>
+      </div>
 
 
-            <div class="result-note">
+      <div class="feature-section">
 
-                <strong>How to read this analysis:</strong>
+        <h3>What influenced your prediction?</h3>
 
-                SHAP values explain how individual features influence
-                the model's prediction compared with its baseline.
-                Positive contributions push the prediction higher,
-                while negative contributions push it lower.
+        <p class="feature-description">
+          These are the top ${features.length} features
+          that contributed to your individual prediction.
+        </p>
 
-                <br><br>
 
-                <strong>Disclaimer:</strong>
+        <div class="feature-list">
 
-                This is an AI-based prediction for educational purposes.
-                It is not a medical diagnosis or a substitute for
-                professional mental health support.
+          ${featureHTML}
 
-            </div>
+        </div>
 
-        `;
+
+        <div class="result-legend">
+
+          <div class="legend-item">
+
+            <span class="legend-dot positive"></span>
+
+            Pushes prediction higher
+
+          </div>
+
+
+          <div class="legend-item">
+
+            <span class="legend-dot negative"></span>
+
+            Pushes prediction lower
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      ${recommendationHTML}
+
+
+      <div class="result-note">
+
+        <strong>How to read this analysis:</strong>
+
+        SHAP values explain how individual features influence
+        the model's prediction compared with its baseline.
+        Positive contributions push the prediction higher,
+        while negative contributions push it lower.
+
+        <br><br>
+
+        <strong>Disclaimer:</strong>
+
+        This is an AI-based prediction for educational purposes.
+        It is not a medical diagnosis or a substitute for
+        professional mental health support.
+
+      </div>
+
+    `;
 
     resultDiv.style.display = "block";
 
@@ -354,11 +410,11 @@ document.addEventListener("DOMContentLoaded", () => {
       resultDiv.style.display = "block";
 
       resultDiv.innerHTML = `
-                <div class="loading-message">
-                    <h3>Analyzing your responses...</h3>
-                    <p>Please wait while Unplug generates your explanation.</p>
-                </div>
-            `;
+        <div class="loading-message">
+          <h3>Analyzing your responses...</h3>
+          <p>Please wait while Unplug generates your explanation and recommendations.</p>
+        </div>
+      `;
 
       submitButton.disabled = true;
       submitButton.textContent = "Analyzing...";
@@ -390,35 +446,37 @@ document.addEventListener("DOMContentLoaded", () => {
           );
         }
 
-        console.log("SHAP response:", data);
+        console.log("Complete recommendation response:", data);
 
         displayResults(data);
+
       } catch (error) {
         console.error("Prediction error:", error);
 
         resultDiv.style.display = "block";
 
         resultDiv.innerHTML = `
-                    <div class="result-error">
+          <div class="result-error">
 
-                        <h3>Something went wrong!</h3>
+            <h3>Something went wrong!</h3>
 
-                        <p>
-                            ${escapeHTML(error.message)}
-                        </p>
+            <p>
+              ${escapeHTML(error.message)}
+            </p>
 
-                        <p>
-                            Please check whether your backend server
-                            is running and try again.
-                        </p>
+            <p>
+              Please check whether your backend server
+              is running and try again.
+            </p>
 
-                    </div>
-                `;
+          </div>
+        `;
 
         resultDiv.scrollIntoView({
           behavior: "smooth",
           block: "center",
         });
+
       } finally {
         submitButton.disabled = false;
         submitButton.textContent = "Get My Score";
